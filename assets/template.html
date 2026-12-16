@@ -126,6 +126,9 @@
   .notes li { margin: 3px 0; }
   td.cost { color: var(--a3); }
 
+  .datanotes { margin-bottom: 14px; }
+  .datanotes summary { cursor: pointer; color: var(--text); }
+  .datanotes ul { margin: 8px 0 0; padding-left: 18px; }
   footer { color: var(--muted); font-size: 13px; padding: 30px 0 calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--panel-border); margin-top: 50px; }
 
   @media (max-width: 820px) {
@@ -273,7 +276,384 @@
 <footer class="wrap" id="footer"></footer>
 
 <script>
-const D = /*__TRAVEL_DATA__*/null;
+/* ============================== TRIP DATA ==============================
+   Replace null on the next line with the trip data object described in
+   SKILL.md (flights, bookings, airports...). Everything else on the page is
+   calculated from it in the browser. Inside text values, write "</" as "<\/". */
+const RAW = null; // __TRAVEL_DATA__
+</script>
+<script>
+/* Built-in airports: IATA code | city | ISO country | latitude | longitude.
+   Airports not listed here go in the trip data under "airports". */
+const AIRPORT_LIST = `
+ATL|Atlanta|US|33.6407|-84.4277
+LAX|Los Angeles|US|33.9416|-118.4085
+ORD|Chicago|US|41.9742|-87.9073
+MDW|Chicago|US|41.7868|-87.7522
+DFW|Dallas|US|32.8998|-97.0403
+DAL|Dallas|US|32.8471|-96.8518
+DEN|Denver|US|39.8561|-104.6737
+JFK|New York|US|40.6413|-73.7781
+LGA|New York|US|40.7769|-73.8740
+EWR|Newark|US|40.6895|-74.1745
+SFO|San Francisco|US|37.6213|-122.3790
+OAK|Oakland|US|37.7126|-122.2197
+SJC|San Jose|US|37.3639|-121.9289
+SEA|Seattle|US|47.4502|-122.3088
+LAS|Las Vegas|US|36.0840|-115.1537
+MCO|Orlando|US|28.4312|-81.3081
+MIA|Miami|US|25.7959|-80.2870
+FLL|Fort Lauderdale|US|26.0742|-80.1506
+PBI|West Palm Beach|US|26.6832|-80.0956
+TPA|Tampa|US|27.9755|-82.5332
+RSW|Fort Myers|US|26.5362|-81.7552
+JAX|Jacksonville|US|30.4941|-81.6879
+CLT|Charlotte|US|35.2144|-80.9473
+PHX|Phoenix|US|33.4352|-112.0101
+IAH|Houston|US|29.9902|-95.3368
+HOU|Houston|US|29.6454|-95.2789
+AUS|Austin|US|30.1975|-97.6664
+SAT|San Antonio|US|29.5337|-98.4698
+BOS|Boston|US|42.3656|-71.0096
+MSP|Minneapolis|US|44.8848|-93.2223
+DTW|Detroit|US|42.2162|-83.3554
+PHL|Philadelphia|US|39.8744|-75.2424
+BWI|Baltimore|US|39.1774|-76.6684
+DCA|Washington|US|38.8512|-77.0402
+IAD|Washington|US|38.9531|-77.4565
+SLC|Salt Lake City|US|40.7899|-111.9791
+SAN|San Diego|US|32.7338|-117.1933
+PDX|Portland|US|45.5898|-122.5951
+HNL|Honolulu|US|21.3187|-157.9225
+OGG|Maui|US|20.8986|-156.4305
+ANC|Anchorage|US|61.1743|-149.9962
+BNA|Nashville|US|36.1263|-86.6774
+MSY|New Orleans|US|29.9934|-90.2580
+RDU|Raleigh-Durham|US|35.8801|-78.7880
+STL|St. Louis|US|38.7487|-90.3700
+MCI|Kansas City|US|39.2976|-94.7139
+IND|Indianapolis|US|39.7173|-86.2944
+CLE|Cleveland|US|41.4058|-81.8539
+CMH|Columbus|US|39.9980|-82.8919
+PIT|Pittsburgh|US|40.4915|-80.2329
+CVG|Cincinnati|US|39.0488|-84.6678
+SMF|Sacramento|US|38.6954|-121.5908
+SNA|Santa Ana|US|33.6762|-117.8675
+BUR|Burbank|US|34.2007|-118.3587
+ONT|Ontario|US|34.0560|-117.6012
+SAV|Savannah|US|32.1276|-81.2021
+CHS|Charleston|US|32.8986|-80.0405
+MKE|Milwaukee|US|42.9472|-87.8966
+ABQ|Albuquerque|US|35.0402|-106.6090
+BOI|Boise|US|43.5644|-116.2228
+RNO|Reno|US|39.4991|-119.7681
+OKC|Oklahoma City|US|35.3931|-97.6007
+TUS|Tucson|US|32.1161|-110.9410
+SJU|San Juan|PR|18.4394|-66.0018
+YYZ|Toronto|CA|43.6777|-79.6248
+YUL|Montreal|CA|45.4706|-73.7408
+YVR|Vancouver|CA|49.1967|-123.1815
+YYC|Calgary|CA|51.1215|-114.0076
+YOW|Ottawa|CA|45.3225|-75.6692
+YEG|Edmonton|CA|53.3097|-113.5797
+MEX|Mexico City|MX|19.4361|-99.0719
+CUN|Cancún|MX|21.0365|-86.8771
+GDL|Guadalajara|MX|20.5218|-103.3112
+MTY|Monterrey|MX|25.7785|-100.1070
+SJD|Los Cabos|MX|23.1518|-109.7215
+PVR|Puerto Vallarta|MX|20.6801|-105.2544
+BOG|Bogotá|CO|4.7016|-74.1469
+MDE|Medellín|CO|6.1645|-75.4231
+CTG|Cartagena|CO|10.4424|-75.5130
+LIM|Lima|PE|-12.0219|-77.1143
+SCL|Santiago|CL|-33.3930|-70.7858
+EZE|Buenos Aires|AR|-34.8222|-58.5358
+AEP|Buenos Aires|AR|-34.5592|-58.4156
+GRU|São Paulo|BR|-23.4356|-46.4731
+GIG|Rio de Janeiro|BR|-22.8090|-43.2506
+PTY|Panama City|PA|9.0714|-79.3835
+SJO|San José|CR|9.9939|-84.2088
+LIR|Liberia|CR|10.5933|-85.5444
+SAL|San Salvador|SV|13.4409|-89.0557
+GUA|Guatemala City|GT|14.5833|-90.5275
+UIO|Quito|EC|-0.1292|-78.3575
+GYE|Guayaquil|EC|-2.1574|-79.8837
+CCS|Caracas|VE|10.6012|-66.9913
+SDQ|Santo Domingo|DO|18.4297|-69.6689
+PUJ|Punta Cana|DO|18.5674|-68.3634
+MBJ|Montego Bay|JM|18.5037|-77.9134
+NAS|Nassau|BS|25.0390|-77.4662
+HAV|Havana|CU|22.9892|-82.4091
+AUA|Aruba|AW|12.5014|-70.0152
+LHR|London|GB|51.4700|-0.4543
+LGW|London|GB|51.1537|-0.1821
+STN|London|GB|51.8860|0.2389
+EDI|Edinburgh|GB|55.9508|-3.3615
+MAN|Manchester|GB|53.3537|-2.2750
+CDG|Paris|FR|49.0097|2.5479
+ORY|Paris|FR|48.7262|2.3652
+NCE|Nice|FR|43.6584|7.2159
+AMS|Amsterdam|NL|52.3105|4.7683
+FRA|Frankfurt|DE|50.0379|8.5622
+MUC|Munich|DE|48.3537|11.7750
+BER|Berlin|DE|52.3667|13.5033
+MAD|Madrid|ES|40.4983|-3.5676
+BCN|Barcelona|ES|41.2974|2.0833
+PMI|Palma de Mallorca|ES|39.5517|2.7388
+LIS|Lisbon|PT|38.7742|-9.1342
+OPO|Porto|PT|41.2481|-8.6814
+FCO|Rome|IT|41.8003|12.2389
+MXP|Milan|IT|45.6306|8.7281
+LIN|Milan|IT|45.4451|9.2767
+VCE|Venice|IT|45.5053|12.3519
+NAP|Naples|IT|40.8860|14.2908
+ZRH|Zurich|CH|47.4582|8.5555
+GVA|Geneva|CH|46.2381|6.1090
+VIE|Vienna|AT|48.1103|16.5697
+BRU|Brussels|BE|50.9014|4.4844
+DUB|Dublin|IE|53.4264|-6.2499
+CPH|Copenhagen|DK|55.6180|12.6508
+ARN|Stockholm|SE|59.6498|17.9238
+OSL|Oslo|NO|60.1976|11.1004
+HEL|Helsinki|FI|60.3172|24.9633
+KEF|Reykjavík|IS|63.9850|-22.6056
+ATH|Athens|GR|37.9364|23.9445
+IST|Istanbul|TR|41.2753|28.7519
+SAW|Istanbul|TR|40.8986|29.3092
+PRG|Prague|CZ|50.1008|14.2600
+WAW|Warsaw|PL|52.1657|20.9671
+BUD|Budapest|HU|47.4369|19.2556
+DXB|Dubai|AE|25.2532|55.3657
+AUH|Abu Dhabi|AE|24.4330|54.6511
+DOH|Doha|QA|25.2731|51.6081
+TLV|Tel Aviv|IL|32.0055|34.8854
+CAI|Cairo|EG|30.1219|31.4056
+JNB|Johannesburg|ZA|-26.1392|28.2460
+CPT|Cape Town|ZA|-33.9715|18.6021
+CMN|Casablanca|MA|33.3675|-7.5900
+RAK|Marrakesh|MA|31.6069|-8.0363
+NBO|Nairobi|KE|-1.3192|36.9278
+ADD|Addis Ababa|ET|8.9779|38.7993
+LOS|Lagos|NG|6.5774|3.3212
+HND|Tokyo|JP|35.5494|139.7798
+NRT|Tokyo|JP|35.7720|140.3929
+KIX|Osaka|JP|34.4320|135.2304
+ICN|Seoul|KR|37.4602|126.4407
+PEK|Beijing|CN|40.0799|116.6031
+PKX|Beijing|CN|39.5098|116.4105
+PVG|Shanghai|CN|31.1443|121.8083
+HKG|Hong Kong|HK|22.3080|113.9185
+TPE|Taipei|TW|25.0797|121.2342
+SIN|Singapore|SG|1.3644|103.9915
+BKK|Bangkok|TH|13.6900|100.7501
+DMK|Bangkok|TH|13.9126|100.6067
+HKT|Phuket|TH|8.1132|98.3169
+KUL|Kuala Lumpur|MY|2.7456|101.7099
+CGK|Jakarta|ID|-6.1256|106.6559
+DPS|Bali|ID|-8.7482|115.1675
+MNL|Manila|PH|14.5086|121.0194
+SGN|Ho Chi Minh City|VN|10.8188|106.6520
+HAN|Hanoi|VN|21.2187|105.8042
+DEL|Delhi|IN|28.5562|77.1000
+BOM|Mumbai|IN|19.0896|72.8656
+BLR|Bengaluru|IN|13.1986|77.7066
+SYD|Sydney|AU|-33.9399|151.1753
+MEL|Melbourne|AU|-37.6690|144.8410
+BNE|Brisbane|AU|-27.3942|153.1218
+PER|Perth|AU|-31.9385|115.9672
+AKL|Auckland|NZ|-37.0082|174.7850
+NAN|Nadi|FJ|-17.7554|177.4434
+PPT|Papeete|PF|-17.5537|-149.6070
+`;
+/* Turns the raw trip data into everything the page shows. No server, no Python: runs in the browser. */
+function buildTravelData(raw) {
+  "use strict";
+  raw = raw || {};
+  const EARTH_RADIUS_KM = 6371.0088, EARTH_KM = 40075, MOON_KM = 384400, KM_PER_MILE = 1.609344;
+  const CRUISE_KMH = 800, TAXI_HOURS = 0.5;
+  const CO2_SHORT = 0.15, CO2_LONG = 0.11; // rough kg CO2 per passenger-km, economy
+  const CABIN_MULT = { "premium economy": 1.5, "premium": 1.5, "business": 2.5, "first": 3.0 };
+  const warnings = [];
+  const round = (x, d) => { const p = Math.pow(10, d || 0); return Math.round(x * p) / p; };
+  const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const upper = (s) => String(s == null ? "" : s).trim().toUpperCase();
+  const counter = () => new Map();
+  const inc = (m, k, by) => m.set(k, (m.get(k) || 0) + (by == null ? 1 : by));
+  const mostCommon = (m) => [...m.entries()].sort((a, b) => b[1] - a[1]);
+
+  const today = /^\d{4}-\d{2}-\d{2}/.test(raw.generated || "") ? raw.generated.slice(0, 10) : isoToday();
+  const year = Number(raw.year) || Number(today.slice(0, 4));
+
+  // Airports: built-in list plus any the data adds or corrects.
+  const airports = {};
+  AIRPORT_LIST.trim().split("\n").forEach((line) => {
+    const [code, city, country, lat, lon] = line.split("|");
+    airports[code] = { city, country, lat: Number(lat), lon: Number(lon) };
+  });
+  Object.entries(raw.airports || {}).forEach(([code, info]) => {
+    const c = upper(code), merged = Object.assign({}, airports[c] || {}, info || {});
+    if (merged.lat != null) merged.lat = Number(merged.lat);
+    if (merged.lon != null) merged.lon = Number(merged.lon);
+    airports[c] = merged;
+  });
+  const known = (c) => airports[c] && Number.isFinite(airports[c].lat) && Number.isFinite(airports[c].lon);
+
+  function haversine(a, b) {
+    const r = Math.PI / 180, la1 = a.lat * r, la2 = b.lat * r, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLo / 2) ** 2;
+    return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  // Sort flights into flown / upcoming / cancelled; drop duplicates and bad rows with a note.
+  const seen = new Set(), flights = [], upcoming = [], cancelled = [], unknownAirports = new Set();
+  const KEEP = ["airline", "flight", "depart_time", "arrive_time", "duration_min", "cabin", "aircraft", "booking"];
+  (raw.flights || []).forEach((f, i) => {
+    f = f || {};
+    const date = String(f.date || "").slice(0, 10), src = upper(f.from), dst = upper(f.to);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !src || !dst) { warnings.push(`Skipped flight #${i + 1}: needs a date (YYYY-MM-DD) and from/to airport codes.`); return; }
+    if (Number(date.slice(0, 4)) !== year) { warnings.push(`Skipped ${date} ${src}→${dst}: not in ${year}.`); return; }
+    if (src === dst) { warnings.push(`Skipped ${date} ${src}→${dst}: same origin and destination.`); return; }
+    const key = [date, upper(f.flight).replace(/\s/g, ""), src, dst].join("|");
+    if (seen.has(key)) { warnings.push(`Removed a duplicate of ${date} ${src}→${dst}.`); return; }
+    seen.add(key);
+    const missing = [src, dst].filter((c) => !known(c));
+    if (missing.length) { missing.forEach((c) => unknownAirports.add(c)); warnings.push(`Left out ${date} ${src}→${dst}: unknown airport ${missing.join(", ")}.`); return; }
+    const rec = { date, from: src, to: dst };
+    KEEP.forEach((k) => { if (f[k] != null && f[k] !== "") rec[k] = f[k]; });
+    const status = String(f.status || "").toLowerCase();
+    if (status === "cancelled" || status === "canceled") cancelled.push(rec);
+    else if (status === "upcoming" || date > today) upcoming.push(rec);
+    else flights.push(rec);
+  });
+
+  function enrich(r) {
+    const a = airports[r.from], b = airports[r.to], km = haversine(a, b);
+    r.km = round(km, 1);
+    if (Number(r.duration_min) > 0) { r.hours = round(Number(r.duration_min) / 60, 2); r.hours_estimated = false; }
+    else { r.hours = round(km / CRUISE_KMH + TAXI_HOURS, 2); r.hours_estimated = true; }
+    const mult = CABIN_MULT[String(r.cabin || "").trim().toLowerCase()] || 1;
+    r.co2_kg = round(km * (km < 1500 ? CO2_SHORT : CO2_LONG) * mult, 1);
+    r.international = a.country !== b.country;
+    return r;
+  }
+  flights.forEach(enrich); upcoming.forEach(enrich); cancelled.forEach((r) => { if (known(r.from) && known(r.to)) enrich(r); });
+  flights.sort((a, b) => (a.date + (a.depart_time || "")).localeCompare(b.date + (b.depart_time || "")));
+  upcoming.sort((a, b) => a.date.localeCompare(b.date));
+
+  const perDay = counter(); flights.forEach((r) => inc(perDay, r.date));
+  perDay.forEach((n, d) => { if (n >= 4) warnings.push(`${n} flights on ${d}: worth double-checking for duplicates.`); });
+
+  const stats = computeStats();
+  stats.money = computeMoney();
+
+  const used = new Set(); flights.concat(upcoming).forEach((r) => { used.add(r.from); used.add(r.to); });
+  const usedAirports = {}; [...used].sort().forEach((c) => { usedAirports[c] = airports[c]; });
+
+  return {
+    year, traveler: String(raw.traveler || "").trim(), generated: today,
+    flights, upcoming, cancelled, airports: usedAirports, stats, warnings,
+    unknownAirports: [...unknownAirports],
+    constants: { earth_km: EARTH_KM, moon_km: MOON_KM, km_per_mile: KM_PER_MILE },
+  };
+
+  function computeStats() {
+    const empty = { total_km: 0, total_miles: 0, hours: 0, countries: [], cities: [], airport_visits: [], airlines: [], top_routes: [], months: Array(12).fill(0), months_km: Array(12).fill(0), weekdays: Array(7).fill(0), domestic: 0, international: 0 };
+    if (!flights.length) return empty;
+    const totalKm = flights.reduce((s, r) => s + r.km, 0);
+    const visits = counter(); flights.forEach((r) => { inc(visits, r.from); inc(visits, r.to); });
+    const froms = counter(); flights.forEach((r) => inc(froms, r.from));
+    let home = upper(raw.home);
+    if (!home || !known(home)) home = mostCommon(froms)[0][0];
+    const countries = []; flights.forEach((r) => [r.from, r.to].forEach((c) => { const cc = airports[c].country; if (cc && !countries.includes(cc)) countries.push(cc); }));
+    const cities = [...new Set([...visits.keys()].map((c) => airports[c].city || c))].sort();
+    const airlines = counter(); flights.forEach((r) => inc(airlines, r.airline || "Unknown"));
+    const routes = counter(); flights.forEach((r) => inc(routes, [r.from, r.to].sort().join(" ⇄ ")));
+    const months = Array(12).fill(0), monthsKm = Array(12).fill(0), weekdays = Array(7).fill(0);
+    flights.forEach((r) => {
+      const m = Number(r.date.slice(5, 7)) - 1; months[m]++; monthsKm[m] += r.km;
+      const wd = new Date(r.date + "T12:00:00Z").getUTCDay(); weekdays[(wd + 6) % 7]++; // Monday first
+    });
+    const longest = flights.reduce((a, b) => (b.km > a.km ? b : a));
+    const shortest = flights.reduce((a, b) => (b.km < a.km ? b : a));
+    const codes = [...visits.keys()];
+    const by = (fn, max) => codes.reduce((a, b) => ((max ? fn(b) > fn(a) : fn(b) < fn(a)) ? b : a));
+    let furthest = null;
+    if (known(home)) { const far = by((c) => haversine(airports[home], airports[c]), true); furthest = { code: far, km: round(haversine(airports[home], airports[far]), 1) }; }
+    const redEye = (r) => { const hh = String(r.depart_time || "").split(":")[0].trim(); return /^\d+$/.test(hh) && (Number(hh) >= 21 || Number(hh) < 5); };
+    return {
+      total_km: round(totalKm, 1), total_miles: round(totalKm / KM_PER_MILE, 1),
+      hours: round(flights.reduce((s, r) => s + r.hours, 0), 1), hours_estimated: flights.some((r) => r.hours_estimated),
+      co2_kg: Math.round(flights.reduce((s, r) => s + r.co2_kg, 0)),
+      home, countries, cities,
+      airport_visits: mostCommon(visits), airlines: mostCommon(airlines), top_routes: mostCommon(routes).slice(0, 5),
+      months, months_km: monthsKm.map((x) => Math.round(x)), weekdays,
+      longest, shortest, furthest_from_home: furthest,
+      extremes: { north: by((c) => airports[c].lat, true), south: by((c) => airports[c].lat, false), east: by((c) => airports[c].lon, true), west: by((c) => airports[c].lon, false) },
+      international: flights.filter((r) => r.international).length, domestic: flights.filter((r) => !r.international).length,
+      flight_days: new Set(flights.map((r) => r.date)).size,
+      first: flights[0], last: flights[flights.length - 1],
+      red_eyes: flights.filter(redEye).length,
+    };
+  }
+
+  function computeMoney() {
+    const bookings = (raw.bookings || []).filter((b) => b && b.id != null);
+    if (!bookings.length) return null;
+    const base = upper(raw.currency || "USD");
+    const fx = {}; Object.entries(raw.fx || {}).forEach(([k, v]) => { fx[upper(k)] = Number(v); }); fx[base] = 1;
+    const byId = {}; bookings.forEach((b) => { byId[String(b.id)] = b; });
+    const cur = (b) => upper(b.currency || base);
+    const noRate = new Set(bookings.filter((b) => !(fx[cur(b)] > 0)).map(cur));
+    if (noRate.size) warnings.push(`No exchange rate for ${[...noRate].join(", ")}, so those prices are left out.`);
+    const net = (b) => (fx[cur(b)] > 0 ? (Number(b.total || 0) - Number(b.refunded || 0)) * fx[cur(b)] : 0);
+    const root = (b) => { const seenIds = new Set(); while (b.for != null && byId[String(b.for)] && !seenIds.has(String(b.id))) { seenIds.add(String(b.id)); b = byId[String(b.for)]; } return String(b.id); };
+    const groups = new Map(); bookings.forEach((b) => { const r = root(b); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(b); });
+
+    const active = flights.concat(upcoming), flownSet = new Set(flights);
+    let cancelledLost = 0, employer = 0, extras = 0, pointsUpcoming = 0;
+    const points = counter();
+    groups.forEach((members, rid) => {
+      const amount = members.reduce((s, b) => s + net(b), 0);
+      const segs = active.filter((r) => String(r.booking) === rid);
+      const pts = members.reduce((s, b) => s + (parseInt(b.points, 10) || 0), 0);
+      if (segs.length) {
+        const totalKm = segs.reduce((s, r) => s + r.km, 0) || 1;
+        segs.forEach((r) => { r.cost = (r.cost || 0) + amount * r.km / totalKm; r.cost_split = segs.length > 1; if (pts) r.award = true; });
+        const flownShare = segs.filter((r) => flownSet.has(r)).reduce((s, r) => s + r.km, 0) / totalKm;
+        if (byId[rid].paid_by === "employer") employer += amount * flownShare;
+        extras += members.filter((b) => ["fee", "upgrade"].includes(String(b.kind || "").toLowerCase())).reduce((s, b) => s + net(b), 0) * flownShare;
+        if (pts) { if (flownShare > 0) inc(points, byId[rid].program || "Points", pts); else pointsUpcoming += pts; }
+      } else if (cancelled.some((r) => String(r.booking) === rid)) {
+        cancelledLost += Math.max(0, amount);
+      } else {
+        warnings.push(`Booking "${rid}" isn't linked to any flight, so it isn't counted.`);
+      }
+    });
+    active.forEach((r) => { if (r.cost != null) r.cost = round(r.cost, 2); });
+    const priced = flights.filter((r) => r.cost != null);
+    const total = priced.reduce((s, r) => s + r.cost, 0), pricedKm = priced.reduce((s, r) => s + r.km, 0);
+    const byAirline = counter(), byMonth = Array(12).fill(0);
+    priced.forEach((r) => { inc(byAirline, r.airline || "Unknown", r.cost); byMonth[Number(r.date.slice(5, 7)) - 1] += r.cost; });
+    const paid = priced.filter((r) => r.cost > 0 && !r.award); // award cash is only taxes, not a fair "value"
+    const fxShown = {}; Object.entries(fx).forEach(([k, v]) => { if (k !== base && v > 0) fxShown[k] = v; });
+    return {
+      currency: base, total: round(total, 2),
+      per_flight: priced.length ? round(total / priced.length, 2) : null,
+      per_km: pricedKm ? total / pricedKm : null,
+      upcoming: round(upcoming.reduce((s, r) => s + (r.cost || 0), 0), 2),
+      cancelled_lost: round(cancelledLost, 2), employer: round(employer, 2), extras: round(extras, 2),
+      points: mostCommon(points), points_upcoming: pointsUpcoming,
+      priced_flights: priced.length, unpriced_flights: flights.length - priced.length,
+      most_expensive: priced.length ? priced.reduce((a, b) => (b.cost > a.cost ? b : a)) : null,
+      best_value: paid.length ? paid.reduce((a, b) => (b.cost / Math.max(b.km, 1) < a.cost / Math.max(a.km, 1) ? b : a)) : null,
+      by_airline: mostCommon(byAirline).map(([a, v]) => [a, round(v, 2)]),
+      by_month: byMonth.map((v) => round(v, 2)),
+      fx: fxShown,
+    };
+  }
+}
+
+const D = buildTravelData(RAW);
 </script>
 <script src="https://unpkg.com/globe.gl@2"></script>
 <script>
@@ -416,7 +796,8 @@ const D = /*__TRAVEL_DATA__*/null;
 
   function renderFooter() {
     const ex = (D.cancelled || []).length;
-    $("#footer").innerHTML = `Generated on ${fmtDate(D.generated, true)} from your flight emails, on your own computer. Distances are great-circle between airports${S.hours_estimated ? "; flight times marked ~ are estimated from distance" : ""}; CO₂ is a rough per-passenger estimate.${ex ? ` ${ex} cancelled flight${ex === 1 ? " is" : "s are"} not counted.` : ""}`;
+    const notes = (D.warnings || []).length ? `<details class="datanotes"><summary>Data notes (${D.warnings.length})</summary><ul>${D.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details>` : "";
+    $("#footer").innerHTML = notes + `Generated on ${fmtDate(D.generated, true)} from your flight emails, on your own computer. Distances are great-circle between airports${S.hours_estimated ? "; flight times marked ~ are estimated from distance" : ""}; CO₂ is a rough per-passenger estimate.${ex ? ` ${ex} cancelled flight${ex === 1 ? " is" : "s are"} not counted.` : ""}`;
   }
 
   function renderMoney(animate) {
