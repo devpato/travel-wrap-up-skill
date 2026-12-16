@@ -42,7 +42,7 @@
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 var(--pad); }
   .grad { background: linear-gradient(90deg, var(--a1), var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-  header.hero { padding: calc(28px + env(safe-area-inset-top)) 0 12px; }
+  header.hero { padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: 12px; }
   .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .kicker { white-space: nowrap; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   h1 { font-size: clamp(34px, 7vw, 72px); line-height: 1.02; margin: 14px 0 10px; letter-spacing: -0.03em; font-weight: 800; }
@@ -71,9 +71,9 @@
   h2 { font-size: clamp(22px, 3.4vw, 30px); margin: 0 0 16px; letter-spacing: -0.02em; }
   .card { background: var(--panel); border: 1px solid var(--panel-border); border-radius: var(--radius); padding: 18px; }
 
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .stat .label { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-  .stat .value { font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .stat .value { font-size: clamp(28px, 4.4vw, 44px); white-space: nowrap; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; }
   .stat .hint { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }

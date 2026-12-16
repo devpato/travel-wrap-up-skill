@@ -14,6 +14,7 @@ scripts/build_dashboard.py   flights JSON in -> index.html out (stdlib only, Pyt
 assets/template.html         the page (globe.gl from a CDN, all data embedded)
 assets/airports.tsv          ~185 major airports with coordinates and country
 references/email-search.md   search queries, sender domains, parsing tips
+examples/sample-flights.json a complete input file, handy as a template
 ```
 
 ## 1. Pick the year and connect to email
