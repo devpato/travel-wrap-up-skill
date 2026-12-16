@@ -8,11 +8,25 @@ Ask Claude *"make my travel wrapped"* and it reads your inbox, finds every plane
 
 ![Desktop: 3D globe replaying every flight](docs/screenshots/desktop-globe.png)
 
+## Quickest way: paste this into Claude
+
+Copy this message and send it to Claude:
+
+```text
+Make my travel wrapped for this year using the skill at
+https://github.com/devpato/travel-wrap-up-skill
+(read skills/travel-wrapped/SKILL.md there and follow it).
+```
+
+This works well in **Claude Code**. In the **Claude app** it only works if Claude can browse the web and create files in your chat, and even then it may not manage to read everything it needs. If it doesn't work, use the 5-minute setup below: it's the reliable way, and afterwards you only have to say *"make my travel wrapped"*.
+
+If Claude says it can't read your email, connect it first (step 3 below).
+
 ## Get started (about 5 minutes)
 
 You need a Claude account, and the email account your flight bookings go to (Gmail or Outlook).
 
-1. **Download the skill.** At the top of this page, click the green **Code** button, then **Download ZIP**. Keep the ZIP file as it is; don't unzip it.
+1. **Download the skill:** [travel-wrapped.zip](https://github.com/devpato/travel-wrap-up-skill/raw/main/dist/travel-wrapped.zip). Keep the ZIP file as it is; don't unzip it.
 2. **Add it to Claude.** In Claude, open **Settings** and find the **Skills** section (it's with the other capabilities). Click to upload a skill and choose the ZIP you downloaded. If Claude asks you to turn on **code execution and file creation**, turn it on: Claude needs it to make your page.
 3. **Connect your email.** Still in **Settings**, open **Connectors** and connect **Gmail** or **Outlook**. Sign in when asked. Claude can only read your email; it won't send, delete or change anything.
 4. **Ask for it.** Start a new chat and type: *Make my travel wrapped for this year.*
@@ -48,7 +62,7 @@ That's it. If something looks wrong, just tell Claude, for example *"I never too
   <img src="docs/screenshots/mobile-table.png" width="250" alt="Mobile: flights as cards">
 </p>
 
-*Screenshots use the made-up trips in [`examples/sample-flights.json`](examples/sample-flights.json).*
+*Screenshots use the made-up trips in [`sample-flights.json`](skills/travel-wrapped/examples/sample-flights.json).*
 
 ## What Claude does
 
@@ -77,19 +91,31 @@ Your page is a file that only you have. It isn't put online, and Claude won't pu
 
 ## For developers
 
-### Use it in Claude Code
+### Install in Claude Code (as a plugin)
 
-Clone the repo into your personal skills folder so it is available in every project:
+In Claude Code, run:
 
-```bash
-git clone https://github.com/devpato/travel-wrap-up-skill.git ~/.claude/skills/travel-wrapped
+```text
+/plugin marketplace add devpato/travel-wrap-up-skill
+/plugin install travel-wrapped@devpato-skills
 ```
 
-Or clone it into one project's `.claude/skills/travel-wrapped` folder. Start a new session so Claude Code picks it up. In Claude Code the page is saved to `~/travel-wrapped/<year>/index.html` and opened in your browser.
+Or from a terminal:
+
+```bash
+claude plugin marketplace add devpato/travel-wrap-up-skill
+claude plugin install travel-wrapped@devpato-skills
+```
+
+Then run `/reload-plugins` or start a new session. Get updates with `claude plugin marketplace update devpato-skills`, then `claude plugin update travel-wrapped@devpato-skills`.
+
+**Without the plugin system:** copy the `skills/travel-wrapped` folder into `~/.claude/skills/` (for all projects) or a project's `.claude/skills/`.
+
+In Claude Code the page is saved to `~/travel-wrapped/<year>/index.html` and opened in your browser.
 
 ### How it works
 
-The page does all the math in the browser. `assets/template.html` contains the page, the airport list, and the calculations: distances, totals, the money split, and the charts. Claude reads the emails, builds a trip-data object (see `SKILL.md` and `examples/sample-flights.json`), and replaces this one line of the template with it:
+The page does all the math in the browser. `skills/travel-wrapped/assets/template.html` contains the page, the airport list, and the calculations: distances, totals, the money split, and the charts. Claude reads the emails, builds a trip-data object (see `SKILL.md` and `examples/sample-flights.json`), and replaces this one line of the template with it:
 
 ```js
 const RAW = null; // __TRAVEL_DATA__
@@ -101,12 +127,20 @@ Anything the page has to leave out (an airport it doesn't know, a currency witho
 
 | Path | What it is |
 | --- | --- |
-| `SKILL.md` | The steps Claude follows: connect email, search, pull out flights and prices, make the page |
-| `references/email-search.md` | Search queries, airline and travel site senders, tips for reading flights and prices |
-| `assets/template.html` | The page: globe, charts, table, styles, the airport list, and the calculations |
-| `examples/sample-flights.json` | Made-up trips: a full example of the trip data |
+| `skills/travel-wrapped/SKILL.md` | The steps Claude follows: connect email, search, pull out flights and prices, make the page |
+| `skills/travel-wrapped/references/email-search.md` | Search queries, airline and travel site senders, tips for reading flights and prices |
+| `skills/travel-wrapped/assets/template.html` | The page: globe, charts, table, styles, the airport list, and the calculations |
+| `skills/travel-wrapped/examples/sample-flights.json` | Made-up trips: a full example of the trip data |
+| `.claude-plugin/` | Plugin and marketplace settings for Claude Code |
+| `dist/travel-wrapped.zip` | The skill folder zipped, for uploading to the Claude app |
 | `docs/demo.html` | The sample trips made into a page, ready to open |
 | `docs/screenshots/` | The images in this README |
+
+After changing anything in `skills/travel-wrapped/`, rebuild the ZIP so app users get the change:
+
+```bash
+rm -f dist/travel-wrapped.zip && (cd skills && zip -qr ../dist/travel-wrapped.zip travel-wrapped -x '*.DS_Store')
+```
 
 ### Good to know
 

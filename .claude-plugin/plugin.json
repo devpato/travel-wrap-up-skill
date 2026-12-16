@@ -1,0 +1,20 @@
+{
+  "name": "travel-wrapped",
+  "description": "Turn a year of flight emails into a web page with a 3D globe replaying every flight, distance flown, money spent and fun stats.",
+  "version": "1.0.0",
+  "author": {
+    "name": "devpato",
+    "url": "https://github.com/devpato"
+  },
+  "homepage": "https://github.com/devpato/travel-wrap-up-skill",
+  "repository": "https://github.com/devpato/travel-wrap-up-skill",
+  "keywords": [
+    "travel",
+    "flights",
+    "year in review",
+    "wrapped",
+    "globe",
+    "gmail",
+    "outlook"
+  ]
+}
